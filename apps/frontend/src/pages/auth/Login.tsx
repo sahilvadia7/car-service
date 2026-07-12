@@ -8,8 +8,8 @@ import api from '../../lib/api';
 export default function Login() {
   const navigate = useNavigate();
   const login = useAuthStore((state) => state.login);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('admin@carcare.com');
+  const [password, setPassword] = useState('Admin@1234');
   const [showPassword, setShowPassword] = useState(false);
 
   const loginMutation = useMutation({
@@ -89,10 +89,6 @@ export default function Login() {
             <Link to="/register" className="text-primary font-semibold hover:underline">Create one</Link>
           </div>
         </div>
-
-        <p className="text-center text-xs text-muted-foreground mt-5 opacity-60">
-          Admin: admin@carcare.com · Admin@1234
-        </p>
       </div>
     </div>
   );
