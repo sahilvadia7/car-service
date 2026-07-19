@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import { Users, Car, TrendingUp, MapPin, Plus, X, Loader2, ToggleLeft, ToggleRight, Pencil, CheckCircle2, AlertCircle, Shield, ChevronRight } from 'lucide-react';
+import { Users, Car, TrendingUp, MapPin, Plus, X, Loader2, ToggleLeft, ToggleRight, Pencil, CheckCircle2, AlertCircle, ChevronRight, Trash2 } from 'lucide-react';
 import api from '../../lib/api';
 import { useAuthStore } from '../../stores/authStore';
+import AdminHeader from '../../components/layout/AdminHeader';
 
 const ROLES = ['receptionist', 'technician', 'manager', 'super_admin'];
 const ROLE_COLORS: Record<string, string> = {
@@ -196,11 +197,88 @@ function EditModal({ employee, locations, onClose }: { employee: any; locations:
   );
 }
 
+// ── Labour Rate Tiers ──────────────────────────────────────────
+function LabourRatesCard() {
+  const qc = useQueryClient();
+  const { data: tiers, isLoading } = useQuery({
+    queryKey: ['labour-rates'],
+    queryFn: async () => { const { data } = await api.get('/labour-rates'); return data; },
+  });
+  const [form, setForm] = useState({ label: '', rate: '' });
+
+  const createMutation = useMutation({
+    mutationFn: async () => api.post('/labour-rates', { label: form.label, rate: parseFloat(form.rate) }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['labour-rates'] }); setForm({ label: '', rate: '' }); },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: any }) => api.patch(`/labour-rates/${id}`, data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['labour-rates'] }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => api.delete(`/labour-rates/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['labour-rates'] }),
+  });
+
+  return (
+    <div className="bg-card border border-border rounded-2xl overflow-hidden">
+      <div className="px-6 py-4 border-b border-border">
+        <h2 className="font-bold text-lg">Labour Rate Tiers</h2>
+        <p className="text-xs text-muted-foreground mt-0.5">Default labour charges applied to service bills — managers can still edit the amount per job.</p>
+      </div>
+      {isLoading ? (
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" size={24} /></div>
+      ) : (
+        <div className="p-6 space-y-3">
+          {tiers?.map((t: any) => (
+            <div key={t.id} className="flex flex-wrap items-center gap-3 p-3 bg-muted/30 rounded-xl border border-border">
+              <input
+                defaultValue={t.label}
+                onBlur={(e) => { if (e.target.value !== t.label) updateMutation.mutate({ id: t.id, data: { label: e.target.value } }); }}
+                className="flex-1 min-w-[140px] p-2 bg-background border border-input rounded-lg text-sm focus:ring-2 focus:ring-primary focus:outline-none"
+              />
+              <div className="relative w-32">
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">₹</span>
+                <input
+                  type="number" defaultValue={t.rate}
+                  onBlur={(e) => { if (parseFloat(e.target.value) !== parseFloat(t.rate)) updateMutation.mutate({ id: t.id, data: { rate: parseFloat(e.target.value) } }); }}
+                  className="w-full pl-6 p-2 bg-background border border-input rounded-lg text-sm focus:ring-2 focus:ring-primary focus:outline-none"
+                />
+              </div>
+              <button
+                onClick={() => updateMutation.mutate({ id: t.id, data: { isDefault: true } })}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${t.is_default ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary'}`}
+              >
+                {t.is_default ? 'Default' : 'Set Default'}
+              </button>
+              <button onClick={() => { if (confirm('Delete this labour rate tier?')) deleteMutation.mutate(t.id); }} className="p-2 text-red-500 hover:bg-red-50 rounded-lg cursor-pointer">
+                <Trash2 size={15} />
+              </button>
+            </div>
+          ))}
+
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <input value={form.label} onChange={(e) => setForm((p) => ({ ...p, label: e.target.value }))} placeholder="e.g. 1 Hour" className="flex-1 min-w-[140px] p-2.5 bg-background border border-input rounded-lg text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
+            <input value={form.rate} onChange={(e) => setForm((p) => ({ ...p, rate: e.target.value }))} type="number" min="0" placeholder="₹ Rate" className="w-32 p-2.5 bg-background border border-input rounded-lg text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
+            <button
+              onClick={() => { if (form.label && form.rate) createMutation.mutate(); }}
+              disabled={createMutation.isPending || !form.label || !form.rate}
+              className="px-4 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-bold hover:bg-primary/90 cursor-pointer disabled:opacity-50 flex items-center gap-2"
+            >
+              <Plus size={16} /> Add Tier
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Admin Dashboard ────────────────────────────────────────────
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
-  const logout = useAuthStore((s) => s.logout);
   const [showOnboard, setShowOnboard] = useState(false);
   const [editEmployee, setEditEmployee] = useState<any>(null);
   const [roleFilter, setRoleFilter] = useState('');
@@ -218,7 +296,7 @@ export default function AdminDashboard() {
 
   const STAT_CARDS = [
     { icon: <Car size={22} />, label: 'Total Bookings', value: stats?.totalBookings ?? '—', color: 'text-blue-500 bg-blue-50', path: '/admin/bookings' },
-    { icon: <TrendingUp size={22} />, label: 'Active Orders', value: stats?.activeOrders ?? '—', color: 'text-orange-500 bg-orange-50', path: '/admin/orders' },
+    { icon: <TrendingUp size={22} />, label: 'Active Jobs', value: stats?.activeOrders ?? '—', color: 'text-orange-500 bg-orange-50', path: '/admin/orders' },
     { icon: <TrendingUp size={22} />, label: 'Revenue (Completed)', value: stats ? `₹${(stats.totalRevenue || 0).toFixed(0)}` : '—', color: 'text-green-500 bg-green-50', path: '/admin/orders' },
     { icon: <Users size={22} />, label: 'Customers', value: stats?.totalCustomers ?? '—', color: 'text-violet-500 bg-violet-50', path: '/admin/customers' },
     { icon: <MapPin size={22} />, label: 'Locations', value: stats?.activeLocations ?? '—', color: 'text-primary bg-primary/10', path: '/admin/locations' },
@@ -226,28 +304,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-muted/20">
-      {/* Header */}
-      <header className="bg-card border-b border-border sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <Link to="/" className="font-extrabold text-lg tracking-tight text-primary">CarCare Pro</Link>
-            <span className="px-2 py-0.5 bg-red-100 text-red-600 text-xs font-bold rounded-full flex items-center gap-1"><Shield size={10} /> Admin</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="hidden sm:flex items-center gap-2">
-              <div className="w-8 h-8 bg-primary text-primary-foreground rounded-lg flex items-center justify-center text-sm font-bold">
-                {user.fullName?.slice(0, 2).toUpperCase() || 'SA'}
-              </div>
-              <div className="text-sm">
-                <div className="font-semibold leading-tight">{user.fullName}</div>
-                <div className="text-xs text-muted-foreground">Super Admin</div>
-              </div>
-            </div>
-            <Link to="/receptionist" className="text-sm text-muted-foreground hover:text-foreground border border-border px-3 py-1.5 rounded-lg hover:bg-muted transition-colors">Receptionist View</Link>
-            <button onClick={() => { logout(); navigate('/login'); }} className="text-sm text-red-500 hover:text-red-600 border border-red-200 px-3 py-1.5 rounded-lg hover:bg-red-50 transition-colors cursor-pointer">Sign Out</button>
-          </div>
-        </div>
-      </header>
+      <AdminHeader />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
         {/* Page Title */}
@@ -348,6 +405,9 @@ export default function AdminDashboard() {
             </div>
           )}
         </div>
+
+        {/* Labour Rate Tiers */}
+        <LabourRatesCard />
       </div>
 
       {showOnboard && locations && <OnboardModal locations={locations} onClose={() => setShowOnboard(false)} />}

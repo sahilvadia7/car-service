@@ -97,6 +97,13 @@ export class OrdersController {
     try {
       if (!req.user) throw new Error('Unauthorized');
       const { status, notes } = req.body;
+
+      // Only reception/manager/admin may complete a job — the manager's bill-review
+      // step must always run before a vehicle is handed over to the customer.
+      if (status === 'completed' && req.user.role === 'technician') {
+        return res.status(403).json({ message: 'Forbidden: A manager must review the bill and approve handover before a job can be completed.' });
+      }
+
       const order = await ordersService.updateOrderStatus(
         parseInt(req.params.id as string, 10), status, notes, req.user.id
       );
@@ -126,6 +133,17 @@ export class OrdersController {
         }).catch(() => {});
       }
 
+      res.status(200).json(order);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  }
+
+  async setLabour(req: AuthRequest, res: Response) {
+    try {
+      const order = await ordersService.setLabourCharge(
+        parseInt(req.params.id as string, 10), req.body.labourCharge
+      );
       res.status(200).json(order);
     } catch (error: any) {
       res.status(400).json({ message: error.message });

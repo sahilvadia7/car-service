@@ -15,6 +15,16 @@ export class CustomersController {
     }
   }
 
+  async updateProfile(req: AuthRequest, res: Response) {
+    try {
+      if (!req.user) throw new Error('Unauthorized');
+      const profile = await customersService.updateProfile(req.user.id, req.body);
+      res.status(200).json(profile);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  }
+
   async getVehicles(req: AuthRequest, res: Response) {
     try {
       if (!req.user) throw new Error('Unauthorized');
@@ -78,6 +88,19 @@ export class CustomersController {
       res.status(200).json(order);
     } catch (error: any) {
       res.status(404).json({ message: error.message });
+    }
+  }
+
+  async payOrder(req: AuthRequest, res: Response) {
+    try {
+      if (!req.user) throw new Error('Unauthorized');
+      const order = await customersService.payOrder(
+        parseInt(req.params.id as string, 10),
+        req.user.id
+      );
+      res.status(200).json(order);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
     }
   }
 }

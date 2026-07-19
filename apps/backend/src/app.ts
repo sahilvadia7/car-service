@@ -30,6 +30,7 @@ import orderRoutes from './modules/orders/orders.routes';
 import customerRoutes from './modules/customers/customers.routes';
 import adminRoutes from './modules/admin/admin.routes';
 import staffRoutes from './modules/staff/staff.routes';
+import labourRoutes from './modules/labour/labour.routes';
 
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/vehicles', vehicleRoutes);
@@ -39,6 +40,7 @@ app.use('/api/v1/orders', orderRoutes);
 app.use('/api/v1/customers', customerRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/staff', staffRoutes);
+app.use('/api/v1/labour-rates', labourRoutes);
 
 import { globalErrorHandler } from './middleware/errorHandler';
 

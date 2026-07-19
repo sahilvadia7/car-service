@@ -1,11 +1,72 @@
 import React, { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Users, Search, Loader2, Mail, Phone, Calendar, Car, Star, ExternalLink, Pencil, Trash2, ArrowLeft } from 'lucide-react';
+import { Users, Search, Loader2, Mail, Phone, Calendar, Car, Star, ExternalLink, Pencil, Trash2, ArrowLeft, X, AlertCircle } from 'lucide-react';
 import api from '../../lib/api';
+import AdminHeader from '../../components/layout/AdminHeader';
+
+// ── Edit Loyalty Points Modal ────────────────────────────────────
+function LoyaltyPointsModal({ customer, onClose }: { customer: any; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const [points, setPoints] = useState(String(customer.loyalty_points ?? 0));
+
+  const updateMutation = useMutation({
+    mutationFn: async () => {
+      const { data } = await api.patch(`/admin/employees/${customer.id}`, { loyaltyPoints: parseInt(points, 10) });
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-customers'] });
+      onClose();
+    },
+  });
+
+  const parsed = parseInt(points, 10);
+  const isValid = points.trim() !== '' && Number.isInteger(parsed) && parsed >= 0;
+
+  return (
+    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-sm p-6">
+        <div className="flex justify-between items-center mb-5">
+          <h3 className="text-lg font-bold">Edit Loyalty Points</h3>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground cursor-pointer"><X size={20} /></button>
+        </div>
+        <p className="text-sm text-muted-foreground mb-4">{customer.full_name}</p>
+        <label className="block text-sm font-medium mb-1.5">Loyalty Points</label>
+        <input
+          type="number"
+          min={0}
+          step={1}
+          value={points}
+          onChange={(e) => setPoints(e.target.value)}
+          autoFocus
+          className="w-full p-3 bg-background border border-input rounded-lg focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+        />
+        {!isValid && (
+          <p className="text-red-500 text-xs mt-1.5 flex items-center gap-1"><AlertCircle size={12} /> Enter a whole number of 0 or more.</p>
+        )}
+        {updateMutation.isError && (
+          <p className="text-red-500 text-sm mt-2">{(updateMutation.error as any)?.response?.data?.message || 'Failed to update points.'}</p>
+        )}
+        <div className="flex gap-3 mt-6">
+          <button onClick={onClose} className="flex-1 py-2.5 border border-border rounded-lg text-sm font-medium hover:bg-muted cursor-pointer">Cancel</button>
+          <button
+            disabled={!isValid || updateMutation.isPending}
+            onClick={() => updateMutation.mutate()}
+            className="flex-1 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-bold hover:bg-primary/90 disabled:opacity-60 cursor-pointer flex items-center justify-center gap-2"
+          >
+            {updateMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : null}
+            Save
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function AdminCustomers() {
   const [search, setSearch] = useState('');
+  const [editingLoyalty, setEditingLoyalty] = useState<any>(null);
   const queryClient = useQueryClient();
 
   const { data: customers, isLoading } = useQuery({
@@ -19,7 +80,9 @@ export default function AdminCustomers() {
   ) || [];
 
   return (
-    <div className="p-8 max-w-7xl mx-auto">
+    <div className="min-h-screen bg-muted/20">
+      <AdminHeader />
+      <div className="p-8 max-w-7xl mx-auto">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-10">
         <div className="flex items-center gap-4">
           <Link to="/admin" className="p-2 hover:bg-muted rounded-xl transition-colors cursor-pointer text-muted-foreground hover:text-foreground">
@@ -99,13 +162,8 @@ export default function AdminCustomers() {
                     </td>
                     <td className="px-6 py-5 text-right">
                       <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button 
-                          onClick={() => {
-                            const newPts = prompt('Enter new loyalty points:', c.loyalty_points);
-                            if (newPts !== null) {
-                              api.patch(`/admin/employees/${c.id}`, { loyaltyPoints: parseInt(newPts) }).then(() => queryClient.invalidateQueries({ queryKey: ['admin-customers'] }));
-                            }
-                          }}
+                        <button
+                          onClick={() => setEditingLoyalty(c)}
                           className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary transition-all cursor-pointer"
                         >
                           <Pencil size={16} />
@@ -129,6 +187,9 @@ export default function AdminCustomers() {
           </div>
         </div>
       )}
+
+      {editingLoyalty && <LoyaltyPointsModal customer={editingLoyalty} onClose={() => setEditingLoyalty(null)} />}
+      </div>
     </div>
   );
 }

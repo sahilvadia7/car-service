@@ -82,7 +82,7 @@ export class BookingsService {
 
   async getBookingsByCustomer(customerId: number) {
     const res = await pool.query(
-      `SELECT b.*, v.make, v.model, l.name as location_name
+      `SELECT b.*, v.make, v.model, v.license_plate, l.name as location_name
        FROM bookings b
        LEFT JOIN vehicles v ON b.vehicle_id = v.id
        JOIN workshop_locations l ON b.location_id = l.id

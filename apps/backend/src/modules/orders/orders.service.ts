@@ -168,6 +168,15 @@ export class OrdersService {
     }
   }
 
+  async setLabourCharge(orderId: number, labourCharge: number) {
+    const res = await pool.query(
+      `UPDATE service_orders SET labour_charge = $1 WHERE id = $2 RETURNING *`,
+      [labourCharge, orderId]
+    );
+    if (res.rows.length === 0) throw new Error('Order not found');
+    return res.rows[0];
+  }
+
   async addServiceToOrder(orderId: number, data: any) {
     const { serviceId, finalPrice, technicianNotes } = data;
     // serviceId can be null when manager adds a freeform line item

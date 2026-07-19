@@ -17,6 +17,7 @@ router.patch('/locations/:id', adminController.updateLocation.bind(adminControll
 
 router.get('/bookings', adminController.getBookings.bind(adminController));
 router.get('/orders', adminController.getOrders.bind(adminController));
+router.get('/orders/:id', adminController.getOrderDetail.bind(adminController));
 router.get('/customers', adminController.getCustomers.bind(adminController));
 
 export default router;

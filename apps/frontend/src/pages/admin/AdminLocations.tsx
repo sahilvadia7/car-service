@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { MapPin, Plus, Pencil, Loader2, X, CheckCircle2, Phone, Mail, Globe, ArrowLeft } from 'lucide-react';
 import api from '../../lib/api';
+import AdminHeader from '../../components/layout/AdminHeader';
 
 export default function AdminLocations() {
   const queryClient = useQueryClient();
@@ -25,7 +26,9 @@ export default function AdminLocations() {
   });
 
   return (
-    <div className="p-8 max-w-7xl mx-auto">
+    <div className="min-h-screen bg-muted/20">
+      <AdminHeader />
+      <div className="p-8 max-w-7xl mx-auto">
       <div className="flex justify-between items-center mb-8">
         <div className="flex items-center gap-4">
           <Link to="/admin" className="p-2 hover:bg-muted rounded-xl transition-colors cursor-pointer text-muted-foreground hover:text-foreground">
@@ -131,6 +134,7 @@ export default function AdminLocations() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

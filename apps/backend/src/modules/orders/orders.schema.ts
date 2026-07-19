@@ -35,3 +35,9 @@ export const addPartToOrderSchema = z.object({
     finalPrice: z.number().nonnegative(),
   }),
 });
+
+export const setLabourChargeSchema = z.object({
+  body: z.object({
+    labourCharge: z.number().nonnegative(),
+  }),
+});

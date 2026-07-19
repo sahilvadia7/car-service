@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   User, Car, Clock, CheckCircle, Wrench, AlertCircle,
-  PlusCircle, FileText, ArrowRight, Loader2, X, ChevronDown, Printer
+  PlusCircle, FileText, ArrowRight, Loader2, X, ChevronDown, Printer, CalendarClock, MapPin, CreditCard
 } from 'lucide-react';
 import api from '../../lib/api';
 import { useAuthStore } from '../../stores/authStore';
@@ -17,6 +17,15 @@ const STAGE_LABELS: Record<string, string> = {
 const STAGE_COLORS: Record<string, string> = {
   pending: 'bg-yellow-400', in_progress: 'bg-blue-500', inspection: 'bg-purple-500',
   awaiting_parts: 'bg-orange-400', quality_check: 'bg-cyan-500', ready: 'bg-green-500', completed: 'bg-green-600',
+};
+
+const BOOKING_STATUS_STYLES: Record<string, string> = {
+  pending: 'bg-yellow-100 text-yellow-800',
+  confirmed: 'bg-blue-100 text-blue-800',
+  checked_in: 'bg-cyan-100 text-cyan-800',
+  rescheduled: 'bg-orange-100 text-orange-800',
+  completed: 'bg-green-100 text-green-800',
+  cancelled: 'bg-red-100 text-red-800',
 };
 
 function ServiceProgressBar({ status }: { status: string }) {
@@ -123,17 +132,28 @@ function AddVehicleModal({ onClose }: { onClose: () => void }) {
 
 // ── Bill / Invoice Modal ──────────────────────────────────────
 function BillModal({ orderId, onClose }: { orderId: number; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const [showPayConfirm, setShowPayConfirm] = useState(false);
+
   const { data: order, isLoading } = useQuery({
     queryKey: ['order-details', orderId],
     queryFn: async () => { const { data } = await api.get(`/customers/orders/${orderId}`); return data; },
+  });
+
+  const payMutation = useMutation({
+    mutationFn: async () => { const { data } = await api.patch(`/customers/orders/${orderId}/pay`); return data; },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['order-details', orderId] });
+      queryClient.invalidateQueries({ queryKey: ['customer-history'] });
+      setShowPayConfirm(false);
+    },
   });
 
   const fmt = (val: any) => `₹${parseFloat(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   const servicesSubtotal = order?.services?.reduce((s: number, x: any) => s + parseFloat(x.final_price || 0), 0) || 0;
   const partsSubtotal    = order?.parts?.reduce((s: number, x: any) => s + parseFloat(x.final_price || 0), 0) || 0;
-  // Labour = 20% of services (or could be stored separately; using estimate)
-  const labourCharge     = servicesSubtotal * 0.20;
+  const labourCharge     = parseFloat(order?.labour_charge || 0);
   const subtotal         = servicesSubtotal + partsSubtotal + labourCharge;
   const cgst             = subtotal * 0.09;
   const sgst             = subtotal * 0.09;
@@ -211,6 +231,19 @@ function BillModal({ orderId, onClose }: { orderId: number; onClose: () => void 
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {order && order.payment_status === 'paid' && (
+              <span className="flex items-center gap-1.5 px-3 py-2 bg-green-100 text-green-700 rounded-xl text-sm font-bold">
+                <CheckCircle size={16} /> Paid
+              </span>
+            )}
+            {order && order.payment_status !== 'paid' && (
+              <button
+                onClick={() => setShowPayConfirm(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-xl text-sm font-bold hover:bg-green-700 transition-colors cursor-pointer shadow-md"
+              >
+                <CreditCard size={16} /> Pay Now
+              </button>
+            )}
             {order && (
               <button
                 onClick={handlePrint}
@@ -293,7 +326,7 @@ function BillModal({ orderId, onClose }: { orderId: number; onClose: () => void 
                       <tr style={{ background: '#fff9f0', borderBottom: '1px solid #f0f0f0' }}>
                         <td style={{ padding: '10px 12px', fontSize: '12px' }}>
                           <div style={{ fontWeight: 600 }}>Labour Charges</div>
-                          <div style={{ fontSize: '10px', color: '#888', marginTop: '2px', fontStyle: 'italic' }}>Skilled technician labour cost (20% of services)</div>
+                          <div style={{ fontSize: '10px', color: '#888', marginTop: '2px', fontStyle: 'italic' }}>Skilled technician labour cost</div>
                         </td>
                         <td style={{ padding: '10px 12px', fontSize: '11px', color: '#666' }}>Labour</td>
                         <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 700, fontSize: '12px', color: '#c57800' }}>{fmt(labourCharge)}</td>
@@ -379,6 +412,37 @@ function BillModal({ orderId, onClose }: { orderId: number; onClose: () => void 
           </div>
         )}
       </div>
+
+      {showPayConfirm && (
+        <div className="fixed inset-0 bg-black/60 z-[60] flex items-center justify-center p-4">
+          <div className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center">
+            <div className="w-14 h-14 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
+              <CreditCard size={28} />
+            </div>
+            <h3 className="text-lg font-bold mb-2">Confirm Payment</h3>
+            <p className="text-sm text-muted-foreground mb-1">
+              Pay <strong className="text-primary">{fmt(grandTotal)}</strong> for invoice {invoiceNo}?
+            </p>
+            <p className="text-xs text-muted-foreground mb-6">This marks the bill as paid in full.</p>
+            {payMutation.isError && (
+              <p className="text-red-500 text-xs mb-4">{(payMutation.error as any)?.response?.data?.message || 'Payment failed. Please try again.'}</p>
+            )}
+            <div className="flex gap-3">
+              <button onClick={() => setShowPayConfirm(false)} className="flex-1 py-2.5 border border-border rounded-lg text-sm font-medium hover:bg-muted cursor-pointer">
+                Cancel
+              </button>
+              <button
+                onClick={() => payMutation.mutate()}
+                disabled={payMutation.isPending}
+                className="flex-1 py-2.5 bg-green-600 text-white rounded-lg text-sm font-bold hover:bg-green-700 disabled:opacity-60 cursor-pointer flex items-center justify-center gap-2"
+              >
+                {payMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : null}
+                Confirm Payment
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -393,8 +457,11 @@ export default function CustomerDashboard() {
 
   const { data: profile } = useQuery({ queryKey: ['customer-profile'], queryFn: async () => { const { data } = await api.get('/customers/profile'); return data; } });
   const { data: vehicles, isLoading: vehiclesLoading } = useQuery({ queryKey: ['customer-vehicles'], queryFn: async () => { const { data } = await api.get('/customers/vehicles'); return data; } });
+  const { data: bookings } = useQuery({ queryKey: ['customer-bookings'], queryFn: async () => { const { data } = await api.get('/bookings/me'); return data; } });
   const { data: activeOrders } = useQuery({ queryKey: ['customer-active-orders'], queryFn: async () => { const { data } = await api.get('/customers/orders/active'); return data; } });
   const { data: history } = useQuery({ queryKey: ['customer-history'], queryFn: async () => { const { data } = await api.get('/customers/orders/history'); return data; } });
+
+  const upcomingBookings = bookings?.filter((b: any) => !['cancelled', 'completed'].includes(b.status)) || [];
 
   if (!user) {
     navigate('/login');
@@ -421,10 +488,49 @@ export default function CustomerDashboard() {
               )}
             </div>
           </div>
-          <Link to="/book" className="flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-xl font-semibold text-sm hover:bg-primary/90 transition-colors flex-shrink-0">
-            Book Service <ArrowRight size={16} />
-          </Link>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <Link to="/profile" className="flex items-center gap-2 px-4 py-2.5 border border-border rounded-xl font-semibold text-sm hover:bg-muted transition-colors">
+              <User size={16} /> Edit Profile
+            </Link>
+            <Link to="/book" className="flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-xl font-semibold text-sm hover:bg-primary/90 transition-colors">
+              Book Service <ArrowRight size={16} />
+            </Link>
+          </div>
         </div>
+
+        {/* Upcoming Bookings */}
+        {upcomingBookings.length > 0 && (
+          <div>
+            <h2 className="text-xl font-bold mb-4">My Bookings</h2>
+            <div className="grid gap-4">
+              {upcomingBookings.map((b: any) => (
+                <div key={b.id} className="bg-card border border-border rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start gap-4">
+                    <div className="p-2.5 bg-primary/10 text-primary rounded-xl flex-shrink-0">
+                      <CalendarClock size={20} />
+                    </div>
+                    <div>
+                      <h3 className="font-bold">
+                        {b.make || 'Vehicle'} {b.model}
+                        {b.license_plate && <span className="text-muted-foreground font-normal text-sm"> · {b.license_plate}</span>}
+                      </h3>
+                      <div className="flex flex-wrap items-center gap-3 mt-1 text-sm text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <Clock size={13} />
+                          {new Date(b.preferred_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} · {String(b.preferred_time_slot).slice(0, 5)}
+                        </span>
+                        <span className="flex items-center gap-1"><MapPin size={13} /> {b.location_name}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <span className={`text-xs px-3 py-1 rounded-full font-semibold capitalize w-fit ${BOOKING_STATUS_STYLES[b.status] || 'bg-muted text-muted-foreground'}`}>
+                    {b.status.replace('_', ' ')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Active Service Orders (Pipeline) */}
         {activeOrders && activeOrders.length > 0 && (
@@ -452,19 +558,14 @@ export default function CustomerDashboard() {
                         {STAGE_LABELS[order.status] || order.status}
                       </span>
                       <div className="text-right">
-                        <div className="text-xs text-muted-foreground">Est. Cost</div>
-                        <div className="font-bold text-primary">${(parseFloat(order.services_total || 0) + parseFloat(order.parts_total || 0)).toFixed(2)}</div>
+                        <div className="text-xs text-muted-foreground">Est. Cost So Far</div>
+                        <div className="font-bold text-primary">₹{(parseFloat(order.services_total || 0) + parseFloat(order.parts_total || 0)).toFixed(2)}</div>
                       </div>
                     </div>
                   </div>
                   <ServiceProgressBar status={order.status} />
                   <div className="mt-4 pt-4 border-t border-border flex justify-end">
-                    <button
-                      onClick={() => setSelectedOrderId(order.id)}
-                      className="flex items-center gap-2 text-sm text-primary font-semibold hover:underline cursor-pointer"
-                    >
-                      <FileText size={15} /> View Full Bill
-                    </button>
+                    <p className="text-xs text-muted-foreground italic">Final bill will be available here once your vehicle is ready for pickup.</p>
                   </div>
                 </div>
               ))}
@@ -535,6 +636,7 @@ export default function CustomerDashboard() {
                     <th className="text-left px-5 py-3 font-semibold text-muted-foreground hidden sm:table-cell">Location</th>
                     <th className="text-left px-5 py-3 font-semibold text-muted-foreground hidden md:table-cell">Completed</th>
                     <th className="text-right px-5 py-3 font-semibold text-muted-foreground">Total</th>
+                    <th className="text-center px-5 py-3 font-semibold text-muted-foreground">Payment</th>
                     <th className="px-5 py-3"></th>
                   </tr>
                 </thead>
@@ -544,7 +646,12 @@ export default function CustomerDashboard() {
                       <td className="px-5 py-3 font-medium">{h.car_make} {h.car_model} <span className="text-muted-foreground font-normal text-xs">· {h.car_plate}</span></td>
                       <td className="px-5 py-3 text-muted-foreground hidden sm:table-cell">{h.location_name}</td>
                       <td className="px-5 py-3 text-muted-foreground hidden md:table-cell">{h.completed_at ? new Date(h.completed_at).toLocaleDateString() : '—'}</td>
-                      <td className="px-5 py-3 text-right font-bold text-primary">${parseFloat(h.total_cost || 0).toFixed(2)}</td>
+                      <td className="px-5 py-3 text-right font-bold text-primary">₹{parseFloat(h.total_cost || 0).toFixed(2)}</td>
+                      <td className="px-5 py-3 text-center">
+                        <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold ${h.payment_status === 'paid' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-800'}`}>
+                          {h.payment_status === 'paid' ? 'Paid' : 'Unpaid'}
+                        </span>
+                      </td>
                       <td className="px-5 py-3 text-right">
                         <button onClick={() => setSelectedOrderId(h.id)} className="text-primary hover:underline cursor-pointer">Bill</button>
                       </td>
