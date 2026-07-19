@@ -1,15 +1,22 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { Car, Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react';
+import { Car, Eye, EyeOff, AlertCircle, Loader2, Home } from 'lucide-react';
 import { useAuthStore, getDashboardPath } from '../../stores/authStore';
 import api from '../../lib/api';
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // ProtectedRoute also writes to state.from (any protected page you were bounced from).
+  // Only honor it for the one flow we intentionally built a return-trip for - otherwise a
+  // stale redirect (e.g. from a staff-only page) could send a freshly-logged-in user of a
+  // completely different role to a page that happens to also allow their role.
+  const rawFrom = (location.state as { from?: unknown } | null)?.from;
+  const from = rawFrom === '/book' ? rawFrom : undefined;
   const login = useAuthStore((state) => state.login);
-  const [email, setEmail] = useState('admin@carcare.com');
-  const [password, setPassword] = useState('Admin@1234');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
   const loginMutation = useMutation({
@@ -19,7 +26,7 @@ export default function Login() {
     },
     onSuccess: (data) => {
       login(data.user);
-      navigate(getDashboardPath(data.user.role));
+      navigate(from || getDashboardPath(data.user.role), { replace: true });
     },
   });
 
@@ -35,19 +42,24 @@ export default function Login() {
       <div className="absolute bottom-[-20%] left-[-10%] w-[40vw] h-[40vw] rounded-full bg-blue-500/8 blur-[80px] -z-10" />
 
       <div className="w-full max-w-md">
-        <div className="flex justify-center mb-8">
+        <div className="flex items-center justify-between mb-8">
           <Link to="/" className="flex items-center gap-2 group">
             <div className="p-3 bg-primary/10 text-primary rounded-xl group-hover:bg-primary group-hover:text-primary-foreground transition-all">
               <Car size={26} />
             </div>
             <span className="font-extrabold text-2xl tracking-tight">CarCare <span className="text-primary">Pro</span></span>
           </Link>
+          <Link to="/" className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
+            <Home size={15} /> Home
+          </Link>
         </div>
 
         <div className="bg-card border border-border rounded-2xl shadow-lg p-8">
           <div className="text-center mb-7">
             <h1 className="text-2xl font-black tracking-tight">Welcome back</h1>
-            <p className="text-muted-foreground text-sm mt-1">Sign in to your account to continue.</p>
+            <p className="text-muted-foreground text-sm mt-1">
+              {from === '/book' ? 'Sign in to continue booking your appointment.' : 'Sign in to your account to continue.'}
+            </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -55,7 +67,7 @@ export default function Login() {
               <label className="block text-sm font-medium mb-1.5">Email</label>
               <input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
                 className="w-full p-3 bg-background border border-input rounded-lg focus:ring-2 focus:ring-primary focus:outline-none text-sm"
-                placeholder="admin@carcare.com" autoComplete="email" />
+                placeholder="you@example.com" autoComplete="email" />
             </div>
 
             <div>

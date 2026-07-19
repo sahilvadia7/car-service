@@ -51,7 +51,7 @@ function UserMenu() {
             <LayoutDashboard size={15} /> {isAdmin(user) ? 'Admin Panel' : isStaff(user) ? 'Staff Dashboard' : 'My Dashboard'}
           </Link>
           {!isStaff(user) && (
-            <Link to="/dashboard" onClick={() => setOpen(false)}
+            <Link to="/profile" onClick={() => setOpen(false)}
               className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors">
               <User size={15} /> My Profile
             </Link>
@@ -73,6 +73,9 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
+
+  // Staff/admin accounts don't book services themselves, so hide that link for them.
+  const navLinks = isStaff(user) ? NAV_LINKS.filter((l) => l.path !== '/book') : NAV_LINKS;
 
   useEffect(() => {
     const handle = () => setIsScrolled(window.scrollY > 10);
@@ -96,7 +99,7 @@ export default function Navbar() {
 
         {/* Desktop Nav */}
         <div className="hidden md:flex items-center gap-6">
-          {NAV_LINKS.map((l) => (
+          {navLinks.map((l) => (
             <Link key={l.name} to={l.path}
               className={`text-sm font-medium transition-colors hover:text-primary ${location.pathname === l.path ? 'text-primary' : 'text-muted-foreground'}`}>
               {l.name}
@@ -125,7 +128,7 @@ export default function Navbar() {
       {/* Mobile menu */}
       {mobileOpen && (
         <div className="md:hidden bg-background/95 backdrop-blur-md border-b border-border px-4 pb-5 pt-2 space-y-1">
-          {NAV_LINKS.map((l) => (
+          {navLinks.map((l) => (
             <Link key={l.name} to={l.path}
               className={`block px-3 py-2.5 rounded-lg text-sm font-medium ${location.pathname === l.path ? 'bg-primary/10 text-primary' : 'hover:bg-muted'}`}>
               {l.name}

@@ -5,7 +5,7 @@ export const registerSchema = z.object({
     email: z.string().email(),
     password: z.string().min(8),
     fullName: z.string().min(2),
-    phone: z.string().optional(),
+    phone: z.string().trim().regex(/^[0-9+\-() ]{7,20}$/, 'Enter a valid phone number').optional().or(z.literal('')),
   }),
 });
 

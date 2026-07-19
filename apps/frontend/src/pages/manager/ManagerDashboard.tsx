@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ClipboardList, CheckCircle, Loader2, X, Plus, Printer, Shield, LogOut, Wrench, Package, AlertCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -7,6 +7,8 @@ import { useAuthStore } from '../../stores/authStore';
 import { useToastStore } from '../../stores/toastStore';
 
 const fmt = (v: any) => `₹${parseFloat(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const EXTRA_CHARGE_SUGGESTIONS = ['Inspection Fee', 'Rush Service Fee', 'Late Pickup Fee', 'Pickup & Drop Fee', 'Discount'];
 
 function BillReviewModal({ order, onClose }: { order: any; onClose: () => void }) {
   const qc = useQueryClient();
@@ -19,11 +21,38 @@ function BillReviewModal({ order, onClose }: { order: any; onClose: () => void }
   const [newItem, setNewItem] = useState({ desc: '', amount: '' });
   const [newService, setNewService] = useState({ name: '', price: '' });
   const [newPart, setNewPart] = useState({ name: '', qty: '1', unitCost: '' });
+  const [labourTierId, setLabourTierId] = useState<string>('');
+  const [labourCharge, setLabourCharge] = useState<string>('');
+  const [labourInitialized, setLabourInitialized] = useState(false);
+  const [showApproveConfirm, setShowApproveConfirm] = useState(false);
 
   const { data: detail, isLoading } = useQuery({
     queryKey: ['manager-order', order.id],
     queryFn: async () => { const { data } = await api.get(`/orders/${order.id}`); return data; }
   });
+
+  const { data: labourTiers } = useQuery({
+    queryKey: ['labour-rates'],
+    queryFn: async () => { const { data } = await api.get('/labour-rates'); return data; }
+  });
+
+  // Prefill labour charge once: use the already-saved value if this order was reviewed before,
+  // otherwise default to the admin's default tier.
+  useEffect(() => {
+    if (labourInitialized || !detail || !labourTiers) return;
+    if (detail.labour_charge != null) {
+      setLabourCharge(String(detail.labour_charge));
+      const matchedTier = labourTiers.find((t: any) => parseFloat(t.rate) === parseFloat(detail.labour_charge));
+      if (matchedTier) setLabourTierId(String(matchedTier.id));
+    } else {
+      const defaultTier = labourTiers.find((t: any) => t.is_default) || labourTiers[0];
+      if (defaultTier) {
+        setLabourTierId(String(defaultTier.id));
+        setLabourCharge(String(defaultTier.rate));
+      }
+    }
+    setLabourInitialized(true);
+  }, [detail, labourTiers, labourInitialized]);
 
   const addServiceMutation = useMutation({
     mutationFn: async (s: { name: string; price: string }) =>
@@ -43,6 +72,7 @@ function BillReviewModal({ order, onClose }: { order: any; onClose: () => void }
 
   const approveMutation = useMutation({
     mutationFn: async () => {
+      await api.patch(`/orders/${order.id}/labour`, { labourCharge: parseFloat(labourCharge || '0') });
       await api.patch(`/orders/${order.id}/status`, { status: 'completed', notes: notes || 'Approved for handover by manager' });
     },
     onSuccess: () => {
@@ -61,9 +91,9 @@ function BillReviewModal({ order, onClose }: { order: any; onClose: () => void }
 
   const servicesTotal = detail?.services?.reduce((s: number, x: any) => s + parseFloat(x.final_price || 0), 0) || 0;
   const partsTotal = detail?.parts?.reduce((s: number, x: any) => s + parseFloat(x.final_price || 0), 0) || 0;
-  const labourCharge = servicesTotal * 0.20;
+  const labourChargeNum = parseFloat(labourCharge || '0');
   const extrasTotal = extraItems.reduce((s, x) => s + parseFloat(x.amount || '0'), 0);
-  const subtotal = servicesTotal + partsTotal + labourCharge + extrasTotal - parseFloat(discount || '0');
+  const subtotal = servicesTotal + partsTotal + labourChargeNum + extrasTotal - parseFloat(discount || '0');
   const cgst = subtotal * 0.09;
   const sgst = subtotal * 0.09;
   const grandTotal = subtotal + cgst + sgst;
@@ -100,7 +130,7 @@ function BillReviewModal({ order, onClose }: { order: any; onClose: () => void }
       <div className="bg-white dark:bg-zinc-900 border border-border rounded-2xl shadow-2xl w-full max-w-4xl my-4 overflow-hidden">
         <div className="flex justify-between items-center px-6 py-4 border-b border-border bg-muted/30">
           <div>
-            <h3 className="font-bold text-lg">Manager Bill Review — Order #{order.id}</h3>
+            <h3 className="font-bold text-lg">Manager Bill Review — Job #{order.id}</h3>
             <p className="text-xs text-muted-foreground">{order.car_make} {order.car_model} · {order.car_plate} · {order.customer_name}</p>
           </div>
           <div className="flex gap-2">
@@ -162,9 +192,9 @@ function BillReviewModal({ order, onClose }: { order: any; onClose: () => void }
                       <td style={{ padding:'10px 12px', textAlign:'right', fontWeight:700 }}>{fmt(s.final_price)}</td>
                     </tr>
                   ))}
-                  {servicesTotal > 0 && (
+                  {labourChargeNum > 0 && (
                     <tr style={{ background:'#fff9f0', borderBottom:'1px solid #f0f0f0' }}>
-                      <td style={{ padding:'10px 12px' }}><div style={{ fontWeight:600 }}>Labour Charges</div><div style={{ fontSize:'10px', color:'#888', fontStyle:'italic' }}>Technician labour (20% of services)</div></td>
+                      <td style={{ padding:'10px 12px' }}><div style={{ fontWeight:600 }}>Labour Charges</div><div style={{ fontSize:'10px', color:'#888', fontStyle:'italic' }}>{labourTiers?.find((t: any) => String(t.id) === labourTierId)?.label || 'Custom rate'}</div></td>
                       <td style={{ padding:'10px 12px', fontSize:'11px', color:'#666' }}>Labour</td>
                       <td style={{ padding:'10px 12px', textAlign:'right', fontWeight:700, color:'#c57800' }}>{fmt(labourCharge)}</td>
                     </tr>
@@ -176,6 +206,30 @@ function BillReviewModal({ order, onClose }: { order: any; onClose: () => void }
                 <input value={newService.name} onChange={e => setNewService(p => ({...p, name: e.target.value}))} placeholder="Service description" className="flex-1 p-2 border border-input rounded-lg text-sm bg-background focus:ring-2 focus:ring-primary focus:outline-none" />
                 <input value={newService.price} onChange={e => setNewService(p => ({...p, price: e.target.value}))} placeholder="₹ Price" type="number" className="w-28 p-2 border border-input rounded-lg text-sm bg-background focus:ring-2 focus:ring-primary focus:outline-none" />
                 <button onClick={() => { if (newService.name && newService.price) { addServiceMutation.mutate(newService); } }} disabled={addServiceMutation.isPending} className="px-3 py-2 bg-primary text-white rounded-lg text-xs font-bold cursor-pointer hover:bg-primary/90 disabled:opacity-50">+ Service</button>
+              </div>
+              {/* Labour charge selector */}
+              <div className="flex flex-wrap gap-2 mt-3 items-center no-print">
+                <label className="text-sm font-medium">Labour Charge:</label>
+                <select
+                  value={labourTierId}
+                  onChange={(e) => {
+                    const tierId = e.target.value;
+                    setLabourTierId(tierId);
+                    const tier = labourTiers?.find((t: any) => String(t.id) === tierId);
+                    if (tier) setLabourCharge(String(tier.rate));
+                  }}
+                  className="p-2 border border-input rounded-lg text-sm bg-background focus:ring-2 focus:ring-primary focus:outline-none"
+                >
+                  <option value="">Custom</option>
+                  {labourTiers?.map((t: any) => <option key={t.id} value={t.id}>{t.label} — {fmt(t.rate)}</option>)}
+                </select>
+                <input
+                  value={labourCharge}
+                  onChange={(e) => { setLabourCharge(e.target.value); setLabourTierId(''); }}
+                  type="number" min="0" placeholder="₹ Amount"
+                  className="w-32 p-2 border border-input rounded-lg text-sm bg-background focus:ring-2 focus:ring-primary focus:outline-none"
+                />
+                <span className="text-xs text-muted-foreground">Defaults from admin's rate tiers — edit freely.</span>
               </div>
             </div>
 
@@ -216,6 +270,14 @@ function BillReviewModal({ order, onClose }: { order: any; onClose: () => void }
             <div className="border border-border rounded-xl p-4 bg-muted/20 no-print">
               <div className="flex items-center justify-between mb-3">
                 <h4 className="font-bold text-sm flex items-center gap-2"><Plus size={14} className="text-primary" /> Add Extra Charges / Adjustments</h4>
+              </div>
+              <div className="flex flex-wrap gap-2 mb-3">
+                {EXTRA_CHARGE_SUGGESTIONS.map((s) => (
+                  <button key={s} type="button" onClick={() => setNewItem((p) => ({ ...p, desc: s }))}
+                    className="text-[10px] px-3 py-1.5 bg-muted/60 hover:bg-primary/10 hover:text-primary rounded-full transition-all border border-border/50 cursor-pointer">
+                    {s}
+                  </button>
+                ))}
               </div>
               <div className="flex gap-2 mb-3">
                 <input value={newItem.desc} onChange={e => setNewItem(p => ({ ...p, desc: e.target.value }))} placeholder="Description (e.g. Inspection fee)" className="flex-1 p-2.5 border border-input rounded-lg text-sm bg-background focus:ring-2 focus:ring-primary focus:outline-none" />
@@ -279,7 +341,7 @@ function BillReviewModal({ order, onClose }: { order: any; onClose: () => void }
             <input value={notes} onChange={e => setNotes(e.target.value)} placeholder="Optional handover notes..." className="w-72 p-2 border border-input rounded-lg text-sm bg-background focus:ring-2 focus:ring-primary focus:outline-none" />
           </div>
           <button
-            onClick={() => { if (confirm('Approve this order for customer handover? This will mark it as completed.')) approveMutation.mutate(); }}
+            onClick={() => setShowApproveConfirm(true)}
             disabled={approveMutation.isPending}
             className="flex items-center gap-2 px-6 py-3 bg-green-600 text-white rounded-xl font-bold hover:bg-green-700 transition-all cursor-pointer shadow-lg disabled:opacity-60"
           >
@@ -288,6 +350,35 @@ function BillReviewModal({ order, onClose }: { order: any; onClose: () => void }
           </button>
         </div>
       </div>
+
+      {showApproveConfirm && (
+        <div className="fixed inset-0 bg-black/60 z-[60] flex items-center justify-center p-4">
+          <div className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center">
+            <div className="w-14 h-14 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
+              <CheckCircle size={28} />
+            </div>
+            <h3 className="text-lg font-bold mb-2">Approve for customer handover?</h3>
+            <p className="text-sm text-muted-foreground mb-1">
+              This marks Job #{order.id} as <strong>completed</strong> and finalizes the bill at{' '}
+              <strong className="text-primary">{fmt(grandTotal)}</strong>.
+            </p>
+            <p className="text-xs text-muted-foreground mb-6">This can't be undone from here.</p>
+            <div className="flex gap-3">
+              <button onClick={() => setShowApproveConfirm(false)} className="flex-1 py-2.5 border border-border rounded-lg text-sm font-medium hover:bg-muted cursor-pointer">
+                Cancel
+              </button>
+              <button
+                onClick={() => { setShowApproveConfirm(false); approveMutation.mutate(); }}
+                disabled={approveMutation.isPending}
+                className="flex-1 py-2.5 bg-green-600 text-white rounded-lg text-sm font-bold hover:bg-green-700 disabled:opacity-60 cursor-pointer flex items-center justify-center gap-2"
+              >
+                {approveMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : null}
+                Approve & Handover
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -363,7 +454,7 @@ export default function ManagerDashboard() {
           <div className="flex bg-muted p-1 rounded-xl gap-1">
             {(['ready', 'completed', 'all'] as const).map(f => (
               <button key={f} onClick={() => setFilter(f)} className={`px-5 py-2 text-xs font-bold rounded-lg capitalize transition-all cursor-pointer ${filter === f ? 'bg-card shadow text-primary' : 'text-muted-foreground hover:text-foreground'}`}>
-                {f === 'ready' ? 'Ready for Pickup' : f === 'completed' ? 'Completed' : 'All Orders'}
+                {f === 'ready' ? 'Ready for Pickup' : f === 'completed' ? 'Completed' : 'All Jobs'}
               </button>
             ))}
           </div>
@@ -399,7 +490,7 @@ export default function ManagerDashboard() {
                 <div className="flex justify-between items-start mb-4">
                   <div>
                     <h3 className="font-black text-lg">{o.car_make} {o.car_model}</h3>
-                    <p className="text-xs text-muted-foreground font-mono">{o.car_plate} · Order #{o.id}</p>
+                    <p className="text-xs text-muted-foreground font-mono">{o.car_plate} · Job #{o.id}</p>
                   </div>
                   <span className={`text-[10px] font-black uppercase px-3 py-1 rounded-full ${STATUS_COLOR[o.status] || 'bg-muted text-muted-foreground'}`}>
                     {o.status?.replace('_', ' ')}

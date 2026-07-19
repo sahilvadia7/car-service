@@ -69,7 +69,14 @@ export const useAuthStore = create<AuthState>()(
             }
             return data;
           })
-          .catch(() => {
+          .catch((error) => {
+            // A network error (server unreachable) is not proof the session is invalid -
+            // keep the persisted login state so a later request can retry instead of
+            // silently signing the user out on a refresh that raced a slow/down backend.
+            if (!error?.response) {
+              set({ isHydrating: false });
+              return null;
+            }
             localStorage.removeItem('carcare_logged_in');
             set({ user: null, isAuthenticated: false, isHydrating: false });
             return null;

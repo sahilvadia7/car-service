@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Calendar, Search, Loader2, Clock, MapPin, CheckCircle, X, Trash2, Filter, ChevronRight, AlertCircle, ArrowLeft } from 'lucide-react';
 import api from '../../lib/api';
+import AdminHeader from '../../components/layout/AdminHeader';
 
 export default function AdminBookings() {
   const queryClient = useQueryClient();
@@ -28,7 +29,9 @@ export default function AdminBookings() {
   const filtered = bookings?.filter((b: any) => filter === 'all' || b.status === filter) || [];
 
   return (
-    <div className="p-8 max-w-7xl mx-auto">
+    <div className="min-h-screen bg-muted/20">
+      <AdminHeader />
+      <div className="p-8 max-w-7xl mx-auto">
       <div className="flex flex-col md:flex-row justify-between items-end gap-6 mb-10">
         <div className="flex items-center gap-4">
           <Link to="/admin" className="p-2 hover:bg-muted rounded-xl transition-colors cursor-pointer text-muted-foreground hover:text-foreground">
@@ -105,6 +108,7 @@ export default function AdminBookings() {
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 }

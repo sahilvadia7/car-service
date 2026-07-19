@@ -21,46 +21,6 @@ services:
       - redis_data:/data
     restart: unless-stopped
 
-  backend:
-    build: 
-      context: ./apps/backend
-    container_name: carcare_backend
-    ports:
-      - "5050:5050"
-    environment:
-      - NODE_ENV=development
-      - PORT=5050
-      - DB_HOST=db
-      - DB_PORT=5432
-      - DB_USER=${POSTGRES_USER:-postgres}
-      - DB_PASSWORD=${POSTGRES_PASSWORD:-postgres}
-      - DB_NAME=${POSTGRES_DB:-carservice}
-      - REDIS_URL=redis://redis:6379
-      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET:-secret}
-      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-refresh_secret}
-    depends_on:
-      - db
-      - redis
-    volumes:
-      - ./apps/backend:/app
-      - /app/node_modules
-    command: npm run dev
-
-  frontend:
-    build:
-      context: ./apps/frontend
-    container_name: carcare_frontend
-    ports:
-      - "5173:5173"
-    environment:
-      - VITE_API_URL=http://localhost:5050/api/v1
-    depends_on:
-      - backend
-    volumes:
-      - ./apps/frontend:/app
-      - /app/node_modules
-    command: npm run dev
-
 volumes:
   postgres_data:
   redis_data:

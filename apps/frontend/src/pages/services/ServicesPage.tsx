@@ -145,7 +145,7 @@ export default function ServicesPage() {
                 <h3 className="text-2xl font-bold mb-3 text-foreground">{service.name}</h3>
                 <p className="text-muted-foreground mb-6 flex-1 font-medium leading-relaxed">{service.description}</p>
                 <div className="flex items-center justify-between border-t border-border pt-6 mt-auto">
-                  <span className="font-semibold text-lg">From ${parseFloat(service.base_price).toFixed(2)}</span>
+                  <span className="font-semibold text-lg">From ₹{parseFloat(service.base_price).toFixed(2)}</span>
                   <span className="text-primary font-medium group-hover:underline">Book Now &rarr;</span>
                 </div>
               </div>

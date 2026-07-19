@@ -19,12 +19,12 @@ const STATS = [
 ];
 
 const SERVICES = [
-  { icon: '🛢️', title: 'Full Service', desc: 'Complete oil change, filter replacement, fluid top-ups & comprehensive 80-point vehicle inspection.', price: '$149', tag: 'Most Popular' },
-  { icon: '🛞', title: 'Brake Service', desc: 'Premium brake pad replacement, rotor inspection & full hydraulic system pressure check.', price: '$99', tag: null },
-  { icon: '💻', title: 'Advanced Diagnostics', desc: 'Full ECU scanning across all vehicle systems with detailed fault code report.', price: '$59', tag: null },
-  { icon: '❄️', title: 'AC / Climate', desc: 'Refrigerant recharge, cabin filter replacement & full climate control system check.', price: '$79', tag: null },
-  { icon: '🔋', title: 'Battery & Electrical', desc: 'Battery load test, terminal cleaning, alternator check & wiring diagnostics.', price: '$49', tag: 'Quick Service' },
-  { icon: '🚗', title: 'Tyres & Alignment', desc: 'Tyre rotation, wheel balancing, computerised 4-wheel alignment & pressure check.', price: '$69', tag: null },
+  { icon: '🛢️', title: 'Full Service', desc: 'Complete oil change, filter replacement, fluid top-ups & comprehensive 80-point vehicle inspection.', price: '₹149', tag: 'Most Popular' },
+  { icon: '🛞', title: 'Brake Service', desc: 'Premium brake pad replacement, rotor inspection & full hydraulic system pressure check.', price: '₹99', tag: null },
+  { icon: '💻', title: 'Advanced Diagnostics', desc: 'Full ECU scanning across all vehicle systems with detailed fault code report.', price: '₹59', tag: null },
+  { icon: '❄️', title: 'AC / Climate', desc: 'Refrigerant recharge, cabin filter replacement & full climate control system check.', price: '₹79', tag: null },
+  { icon: '🔋', title: 'Battery & Electrical', desc: 'Battery load test, terminal cleaning, alternator check & wiring diagnostics.', price: '₹49', tag: 'Quick Service' },
+  { icon: '🚗', title: 'Tyres & Alignment', desc: 'Tyre rotation, wheel balancing, computerised 4-wheel alignment & pressure check.', price: '₹69', tag: null },
 ];
 
 const PROCESS_STEPS = [

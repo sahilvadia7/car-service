@@ -88,6 +88,16 @@ export class AdminController {
     }
   }
 
+  async getOrderDetail(req: AuthRequest, res: Response) {
+    try {
+      const id = parseInt(req.params.id as string, 10);
+      const order = await adminService.getOrderDetail(id);
+      res.status(200).json(order);
+    } catch (error: any) {
+      res.status(404).json({ message: error.message });
+    }
+  }
+
   async getCustomers(req: AuthRequest, res: Response) {
     try {
       const customers = await adminService.getAllCustomers();

@@ -277,6 +277,15 @@ export default function ReceptionistDashboard() {
     enabled: !!user && !!locId
   });
 
+  const dToday = new Date();
+  const todayStr = `${dToday.getFullYear()}-${String(dToday.getMonth() + 1).padStart(2, '0')}-${String(dToday.getDate()).padStart(2, '0')}`;
+  const todaysBookings = bookings?.filter((b: any) => {
+    if (!b.preferred_date) return false;
+    const d = new Date(b.preferred_date);
+    const bDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return bDate === todayStr;
+  }) || [];
+
   const { data: orders, isLoading: oLoading } = useQuery({
     queryKey: ['orders', 'location', locId],
     queryFn: async () => { const { data } = await api.get(`/orders/location?locationId=${locId}`); return data; },
@@ -375,8 +384,8 @@ export default function ReceptionistDashboard() {
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
           {[
-            { icon: <Calendar size={20} />, label: "Today's Bookings", val: bookings?.length || 0, color: 'text-primary' },
-            { icon: <Clock size={20} />, label: 'Awaiting Check-in', val: bookings?.filter((b: any) => b.status === 'confirmed').length || 0, color: 'text-yellow-600' },
+            { icon: <Calendar size={20} />, label: "Today's Bookings", val: todaysBookings.length, color: 'text-primary' },
+            { icon: <Clock size={20} />, label: 'Awaiting Check-in', val: todaysBookings.filter((b: any) => b.status === 'confirmed').length, color: 'text-yellow-600' },
             { icon: <Wrench size={20} />, label: 'Cars in Workshop', val: orders?.filter((o: any) => !['completed', 'cancelled'].includes(o.status)).length || 0, color: 'text-blue-600' },
             { icon: <CheckCircle size={20} />, label: 'Ready for Pickup', val: orders?.filter((o: any) => o.status === 'ready').length || 0, color: 'text-green-600' },
           ].map((s) => (
@@ -489,7 +498,7 @@ export default function ReceptionistDashboard() {
                   <div className="flex justify-between items-start mb-4">
                     <div>
                       <h4 className="font-bold">{o.car_make} {o.car_model}</h4>
-                      <p className="text-[10px] font-mono text-muted-foreground uppercase">{o.car_plate} · Order #{o.id}</p>
+                      <p className="text-[10px] font-mono text-muted-foreground uppercase">{o.car_plate} · Job #{o.id}</p>
                     </div>
                     <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-md bg-muted border border-border`}>
                       {o.status?.replace('_', ' ')}

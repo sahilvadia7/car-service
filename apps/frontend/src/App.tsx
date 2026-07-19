@@ -8,6 +8,7 @@ import ContactPage from './pages/contact/ContactPage';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import CustomerDashboard from './pages/dashboard/CustomerDashboard';
+import ProfilePage from './pages/dashboard/ProfilePage';
 import VehicleDetail from './pages/dashboard/VehicleDetail';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminBookings from './pages/admin/AdminBookings';
@@ -22,7 +23,7 @@ import { Toaster } from './components/ui/Toaster';
 
 function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
         {/* All public + customer routes share Navbar + Footer */}
         <Route element={<CustomerLayout />}>
@@ -41,6 +42,11 @@ function App() {
           <Route path="/dashboard/vehicles/:id" element={
             <ProtectedRoute allowedRoles={['customer']}>
               <VehicleDetail />
+            </ProtectedRoute>
+          } />
+          <Route path="/profile" element={
+            <ProtectedRoute allowedRoles={['customer']}>
+              <ProfilePage />
             </ProtectedRoute>
           } />
         </Route>

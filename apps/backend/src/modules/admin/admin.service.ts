@@ -143,12 +143,16 @@ export class AdminService {
 
   async getAllBookings() {
     const res = await pool.query(
-      `SELECT b.*, u.email as customer_email, 
+      `SELECT b.*, u.email as customer_email,
               COALESCE(cp.full_name, b.guest_name) as customer_name,
+              COALESCE(v.make, b.guest_make) as car_make,
+              COALESCE(v.model, b.guest_model) as car_model,
+              COALESCE(v.license_plate, b.guest_license_plate) as license_plate,
               l.name as location_name
        FROM bookings b
        LEFT JOIN users u ON b.customer_id = u.id
        LEFT JOIN customer_profiles cp ON b.customer_id = cp.user_id
+       LEFT JOIN vehicles v ON b.vehicle_id = v.id
        LEFT JOIN workshop_locations l ON b.location_id = l.id
        ORDER BY b.created_at DESC`
     );
@@ -157,8 +161,10 @@ export class AdminService {
 
   async getAllOrders() {
     const res = await pool.query(
-      `SELECT so.*, 
+      `SELECT so.*,
               COALESCE(v.license_plate, b.guest_license_plate) as license_plate,
+              COALESCE(v.make, b.guest_make) as car_make,
+              COALESCE(v.model, b.guest_model) as car_model,
               COALESCE(cp.full_name, b.guest_name) as customer_name,
               l.name as location_name, sp.full_name as technician_name,
               (SELECT COALESCE(SUM(os.final_price), 0) FROM order_services os WHERE os.order_id = so.id) as services_total,
@@ -170,9 +176,46 @@ export class AdminService {
        LEFT JOIN customer_profiles cp ON b.customer_id = cp.user_id
        LEFT JOIN workshop_locations l ON b.location_id = l.id
        LEFT JOIN staff_profiles sp ON so.assigned_technician_id = sp.user_id
-       ORDER BY so.created_at DESC`
+       ORDER BY so.id DESC`
     );
     return res.rows;
+  }
+
+  async getOrderDetail(orderId: number) {
+    const orderRes = await pool.query(
+      `SELECT so.*,
+              COALESCE(v.make, b.guest_make) as car_make,
+              COALESCE(v.model, b.guest_model) as car_model,
+              COALESCE(v.year::text, b.guest_year::text) as car_year,
+              COALESCE(v.license_plate, b.guest_license_plate) as license_plate,
+              COALESCE(cp.full_name, b.guest_name) as customer_name,
+              COALESCE(u.email, b.guest_email) as customer_email,
+              COALESCE(u.phone, b.guest_phone) as customer_phone,
+              l.name as location_name, l.address as location_address,
+              sp.full_name as technician_name
+       FROM service_orders so
+       JOIN bookings b ON so.booking_id = b.id
+       LEFT JOIN vehicles v ON b.vehicle_id = v.id
+       LEFT JOIN users u ON b.customer_id = u.id
+       LEFT JOIN customer_profiles cp ON b.customer_id = cp.user_id
+       LEFT JOIN workshop_locations l ON b.location_id = l.id
+       LEFT JOIN staff_profiles sp ON so.assigned_technician_id = sp.user_id
+       WHERE so.id = $1`,
+      [orderId]
+    );
+    if (orderRes.rows.length === 0) throw new Error('Order not found');
+
+    const [servicesRes, partsRes] = await Promise.all([
+      pool.query(
+        `SELECT os.*, COALESCE(s.name, os.technician_notes, 'Custom Service') as service_name, s.description FROM order_services os
+         LEFT JOIN services s ON os.service_id = s.id
+         WHERE os.order_id = $1`,
+        [orderId]
+      ),
+      pool.query(`SELECT * FROM order_parts WHERE order_id = $1`, [orderId]),
+    ]);
+
+    return { ...orderRes.rows[0], services: servicesRes.rows, parts: partsRes.rows };
   }
 
   async getAllCustomers() {

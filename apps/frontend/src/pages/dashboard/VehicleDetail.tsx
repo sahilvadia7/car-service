@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  ArrowLeft, Car, Wrench, Calendar, DollarSign, User,
+  ArrowLeft, Car, Wrench, Calendar, IndianRupee, User,
   CheckCircle, Clock, Loader2, FileText, ChevronDown, ChevronUp,
-  MapPin, AlertCircle, Fuel, Palette, Settings
+  MapPin, AlertCircle, Fuel, Palette, Settings, CalendarClock
 } from 'lucide-react';
 import api from '../../lib/api';
 
@@ -80,7 +80,7 @@ function OrderCard({ order }: { order: any }) {
             <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold ${STATUS_STYLES[order.status] || 'bg-gray-100 text-gray-700'}`}>
               {STAGE_LABELS[order.status] || order.status}
             </span>
-            <span className="font-bold text-sm text-primary">${order.total.toFixed(2)}</span>
+            <span className="font-bold text-sm text-primary">₹{order.total.toFixed(2)}</span>
             {expanded ? <ChevronUp size={14} className="text-muted-foreground" /> : <ChevronDown size={14} className="text-muted-foreground" />}
           </div>
         </div>
@@ -103,7 +103,7 @@ function OrderCard({ order }: { order: any }) {
                       <p className="font-medium text-sm">{s.service_name}</p>
                       {s.technician_notes && <p className="text-xs text-muted-foreground mt-0.5 italic">Note: {s.technician_notes}</p>}
                     </div>
-                    <span className="text-sm font-semibold">${parseFloat(s.final_price || 0).toFixed(2)}</span>
+                    <span className="text-sm font-semibold">₹{parseFloat(s.final_price || 0).toFixed(2)}</span>
                   </div>
                 ))}
               </div>
@@ -121,7 +121,7 @@ function OrderCard({ order }: { order: any }) {
                       <p className="font-medium text-sm">{p.part_name}</p>
                       <p className="text-xs text-muted-foreground">Qty: {p.quantity}</p>
                     </div>
-                    <span className="text-sm font-semibold">${parseFloat(p.final_price || 0).toFixed(2)}</span>
+                    <span className="text-sm font-semibold">₹{parseFloat(p.final_price || 0).toFixed(2)}</span>
                   </div>
                 ))}
               </div>
@@ -132,7 +132,7 @@ function OrderCard({ order }: { order: any }) {
           {(order.services.length > 0 || order.parts.length > 0) && (
             <div className="bg-primary/5 rounded-lg p-3 flex justify-between items-center">
               <span className="font-bold text-sm">Order Total</span>
-              <span className="font-extrabold text-primary">${order.total.toFixed(2)}</span>
+              <span className="font-extrabold text-primary">₹{order.total.toFixed(2)}</span>
             </div>
           )}
 
@@ -165,6 +165,17 @@ export default function VehicleDetail() {
     queryFn: async () => { const { data } = await api.get(`/customers/vehicles/${id}`); return data; },
     enabled: !!id,
   });
+
+  const { data: bookings } = useQuery({
+    queryKey: ['customer-bookings'],
+    queryFn: async () => { const { data } = await api.get('/bookings/me'); return data; },
+  });
+
+  // Bookings for this vehicle that haven't been checked in yet (no service_order exists for them yet,
+  // so they wouldn't otherwise show up anywhere on this page).
+  const upcomingBookings = bookings?.filter((b: any) =>
+    String(b.vehicle_id) === id && ['pending', 'confirmed', 'rescheduled'].includes(b.status)
+  ) || [];
 
   if (isLoading) {
     return (
@@ -251,6 +262,29 @@ export default function VehicleDetail() {
         </div>
       </div>
 
+      {/* Upcoming Bookings for this vehicle */}
+      {upcomingBookings.length > 0 && (
+        <div className="mb-6 space-y-3">
+          <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wide">Upcoming Bookings</h2>
+          {upcomingBookings.map((b: any) => (
+            <div key={b.id} className="bg-card border border-border rounded-xl p-4 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-primary/10 text-primary rounded-lg flex-shrink-0">
+                  <CalendarClock size={16} />
+                </div>
+                <div>
+                  <p className="font-semibold text-sm">
+                    {new Date(b.preferred_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} · {String(b.preferred_time_slot).slice(0, 5)}
+                  </p>
+                  <p className="text-xs text-muted-foreground">{b.location_name}</p>
+                </div>
+              </div>
+              <span className="text-xs px-3 py-1 rounded-full font-semibold capitalize bg-yellow-100 text-yellow-800">{b.status}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Service Alerts */}
       {servicesDue && (
         <div className="bg-orange-50 border border-orange-200 text-orange-800 rounded-xl p-4 mb-6 flex items-start gap-3">
@@ -277,7 +311,7 @@ export default function VehicleDetail() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
         {[
           { icon: <Wrench size={18} className="text-primary" />, label: 'Total Services', val: totalServices },
-          { icon: <DollarSign size={18} className="text-green-500" />, label: 'Total Spent', val: `₹${parseFloat(totalSpent || 0).toFixed(0)}` },
+          { icon: <IndianRupee size={18} className="text-green-500" />, label: 'Total Spent', val: `₹${parseFloat(totalSpent || 0).toFixed(0)}` },
           { icon: <Calendar size={18} className="text-blue-500" />, label: 'Last Service', val: lastServiceDate || 'Never' },
           { icon: <Clock size={18} className="text-orange-400" />, label: 'Next Service', val: nextServiceDate || 'Book now' },
         ].map((s) => (
