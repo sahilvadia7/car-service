@@ -27,7 +27,7 @@ export default function Footer() {
               <div className="relative p-2.5 bg-gradient-to-tr from-primary to-rose-600 text-white rounded-xl shadow-md shadow-primary/20">
                 <Car size={20} className="relative z-10" />
               </div>
-              <span className="font-black text-lg tracking-tight uppercase">CarCare <span className="text-primary italic">Pro</span></span>
+              <span className="font-black text-lg tracking-tight uppercase">Elite<span className="text-primary italic">AutoCare</span></span>
             </Link>
             <p className="text-muted-foreground text-sm leading-relaxed max-w-xs">
               Premium auto service workshop. Expert technicians, real-time tracking, transparent pricing — your car's trusted care partner.
@@ -61,7 +61,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 pt-6 border-t border-border flex flex-col sm:flex-row justify-between items-center gap-4 text-sm text-muted-foreground">
-          <span>© {new Date().getFullYear()} CarCare Pro. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} EliteAutoCare. All rights reserved.</span>
           <div className="flex gap-1">
             <span>Business Hours: Mon–Sat 8AM–7PM</span>
           </div>

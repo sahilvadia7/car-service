@@ -479,7 +479,7 @@ export default function TechnicianDashboard() {
             </div>
             <div>
               <h1 className="font-black text-xl tracking-tighter leading-none uppercase">Technician <span className="text-primary italic">Pro</span></h1>
-              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">CarCare Enterprise Portal</p>
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">EliteAutoCare Enterprise Portal</p>
             </div>
           </div>
           <div className="flex items-center gap-5">

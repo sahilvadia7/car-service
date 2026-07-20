@@ -14,7 +14,7 @@ export default function AdminHeader() {
     <header className="bg-card border-b border-border sticky top-0 z-40">
       <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
         <div className="flex items-center gap-3">
-          <Link to="/admin" className="font-extrabold text-lg tracking-tight text-primary">CarCare Pro</Link>
+          <Link to="/admin" className="font-extrabold text-lg tracking-tight text-primary">EliteAutoCare</Link>
           <span className="px-2 py-0.5 bg-red-100 text-red-600 text-xs font-bold rounded-full flex items-center gap-1"><Shield size={10} /> Admin</span>
         </div>
         <div className="flex items-center gap-4">

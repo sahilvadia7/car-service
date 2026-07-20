@@ -47,7 +47,7 @@ export default function Login() {
             <div className="p-3 bg-primary/10 text-primary rounded-xl group-hover:bg-primary group-hover:text-primary-foreground transition-all">
               <Car size={26} />
             </div>
-            <span className="font-extrabold text-2xl tracking-tight">CarCare <span className="text-primary">Pro</span></span>
+            <span className="font-extrabold text-2xl tracking-tight">Elite<span className="text-primary">AutoCare</span></span>
           </Link>
           <Link to="/" className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
             <Home size={15} /> Home

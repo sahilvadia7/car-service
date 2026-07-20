@@ -267,7 +267,7 @@ function BillModal({ orderId, onClose }: { orderId: number; onClose: () => void 
               {/* Header */}
               <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '3px solid #e60023', paddingBottom: '20px', marginBottom: '24px' }}>
                 <div>
-                  <div className="brand-name" style={{ fontSize: '26px', fontWeight: 900, letterSpacing: '-1px', color: '#e60023' }}>CarCare Pro</div>
+                  <div className="brand-name" style={{ fontSize: '26px', fontWeight: 900, letterSpacing: '-1px', color: '#e60023' }}>EliteAutoCare</div>
                   <div className="brand-sub" style={{ fontSize: '10px', color: '#666', fontWeight: 600, letterSpacing: '2px', textTransform: 'uppercase', marginTop: '4px' }}>Automotive Service Network</div>
                   <p style={{ fontSize: '11px', color: '#777', marginTop: '6px', lineHeight: '1.6' }}>
                     {order?.location_name || 'Service Center'}<br />
@@ -398,11 +398,11 @@ function BillModal({ orderId, onClose }: { orderId: number; onClose: () => void 
               {/* Footer */}
               <div style={{ marginTop: '32px', borderTop: '1px solid #eee', paddingTop: '16px', display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#999' }}>
                 <div>
-                  <p style={{ fontStyle: 'italic', marginBottom: '4px' }}>Thank you for choosing CarCare Pro!</p>
+                  <p style={{ fontStyle: 'italic', marginBottom: '4px' }}>Thank you for choosing EliteAutoCare!</p>
                   <p>This is a computer-generated invoice. No signature required.</p>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <p>For queries: support@carcare.pro</p>
+                  <p>For queries: support@eliteautocare.com</p>
                   <p>Terms: Payment due on delivery</p>
                 </div>
               </div>

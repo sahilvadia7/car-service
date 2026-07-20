@@ -37,7 +37,7 @@ export default function AboutPage() {
           Pioneering Next-Gen Automotive Care.
         </h1>
         <p className="text-lg text-muted-foreground leading-relaxed">
-          CarCare Pro was built with a single objective: to transform the standard car repair experience. We blend certified automotive expertise with digital transparency, giving you real-time status updates and direct control over your vehicle repairs.
+          EliteAutoCare was built with a single objective: to transform the standard car repair experience. We blend certified automotive expertise with digital transparency, giving you real-time status updates and direct control over your vehicle repairs.
         </p>
       </div>
 

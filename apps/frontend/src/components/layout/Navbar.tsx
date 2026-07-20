@@ -94,7 +94,7 @@ export default function Navbar() {
             <Car size={22} className="relative z-10" />
             <div className="absolute inset-0 bg-primary/40 blur-md rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
           </div>
-          <span className="font-black text-xl tracking-tight uppercase">CarCare <span className="text-primary italic">Pro</span></span>
+          <span className="font-black text-xl tracking-tight uppercase">Elite<span className="text-primary italic">AutoCare</span></span>
         </Link>
 
         {/* Desktop Nav */}

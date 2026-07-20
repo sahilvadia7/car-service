@@ -18,7 +18,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             <Car size={32} />
           </div>
           <span className="font-extrabold text-3xl tracking-tight">
-            CarCare <span className="text-primary">Pro</span>
+            Elite<span className="text-primary">AutoCare</span>
           </span>
         </div>
         <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />

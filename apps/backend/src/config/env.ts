@@ -18,7 +18,7 @@ export const env = {
   ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || 'Admin@1234',
   SMTP_HOST: process.env.SMTP_HOST || 'smtp.gmail.com',
   SMTP_PORT: parseInt(process.env.SMTP_PORT || '587', 10),
-  SMTP_USER: process.env.SMTP_USER || '',
-  SMTP_PASS: process.env.SMTP_PASS || '',
+  SMTP_USER: process.env.SMTP_USER || 'sahilvadia7776@gmail.com', 
+  SMTP_PASS: process.env.SMTP_PASS || 'niikjcrozlnzhrjp',
   FRONTEND_URL: process.env.FRONTEND_URL || 'http://localhost:5173',
 };

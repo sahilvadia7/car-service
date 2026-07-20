@@ -54,7 +54,7 @@ export default function ContactPage() {
               </div>
               <div>
                 <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">Email</p>
-                <p className="font-bold text-sm">service@carcarepro.com</p>
+                <p className="font-bold text-sm">service@eliteautocare.com</p>
               </div>
             </div>
 

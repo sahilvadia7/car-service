@@ -147,7 +147,7 @@ function BillReviewModal({ order, onClose }: { order: any; onClose: () => void }
             {/* Invoice Header */}
             <div className="hdr" style={{ display:'flex', justifyContent:'space-between', borderBottom:'3px solid #e60023', paddingBottom:'20px', marginBottom:'4px' }}>
               <div>
-                <div className="brand" style={{ fontSize:'26px', fontWeight:900, color:'#e60023' }}>CarCare Pro</div>
+                <div className="brand" style={{ fontSize:'26px', fontWeight:900, color:'#e60023' }}>EliteAutoCare</div>
                 <div className="sub" style={{ fontSize:'10px', color:'#666', letterSpacing:'2px', textTransform:'uppercase', marginTop:'4px' }}>Manager Approved Invoice</div>
                 <p style={{ fontSize:'11px', color:'#777', marginTop:'6px' }}>{detail?.location_name || 'Service Center'}<br/>GST No: 24AADFC2230M1ZB</p>
               </div>
@@ -328,8 +328,8 @@ function BillReviewModal({ order, onClose }: { order: any; onClose: () => void }
 
             {/* Footer */}
             <div style={{ borderTop:'1px solid #eee', paddingTop:'16px', display:'flex', justifyContent:'space-between', fontSize:'10px', color:'#999' }}>
-              <div><p style={{ fontStyle:'italic' }}>Thank you for choosing CarCare Pro!</p><p>Computer generated. No signature required.</p></div>
-              <div style={{ textAlign:'right' }}><p>support@carcare.pro</p><p>Terms: Payment due on delivery</p></div>
+              <div><p style={{ fontStyle:'italic' }}>Thank you for choosing EliteAutoCare!</p><p>Computer generated. No signature required.</p></div>
+              <div style={{ textAlign:'right' }}><p>support@eliteautocare.com</p><p>Terms: Payment due on delivery</p></div>
             </div>
           </div>
         </div>

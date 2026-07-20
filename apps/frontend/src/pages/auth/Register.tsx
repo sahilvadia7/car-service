@@ -92,7 +92,7 @@ export default function Register() {
               <Car size={28} />
             </div>
             <span className="font-extrabold text-2xl tracking-tight">
-              CarCare <span className="text-primary">Pro</span>
+              Elite<span className="text-primary">AutoCare</span>
             </span>
           </Link>
           <Link to="/" className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
@@ -104,7 +104,7 @@ export default function Register() {
           <div className="text-center mb-8">
             <h1 className="text-3xl font-bold tracking-tight">Create Account</h1>
             <p className="text-muted-foreground mt-2">
-              {from === '/book' ? 'Create an account to continue booking your appointment.' : 'Join CarCare Pro and manage your vehicle services.'}
+              {from === '/book' ? 'Create an account to continue booking your appointment.' : 'Join EliteAutoCare and manage your vehicle services.'}
             </p>
           </div>
 
